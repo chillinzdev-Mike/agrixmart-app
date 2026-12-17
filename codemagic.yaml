@@ -1,0 +1,52 @@
+# Codemagic build for the Agrixmart iOS app.
+# Put this file in the ROOT of your Flutter project (next to pubspec.yaml) and push it to GitHub.
+#
+# Before the first build you must:
+#   1. Register the Bundle ID in the Apple Developer portal (must match bundle_identifier below)
+#   2. Create the app in App Store Connect with that same Bundle ID
+#   3. Add an App Store Connect API key in Codemagic and name it exactly like `app_store_connect:` below
+
+workflows:
+  ios-release:
+    name: Agrixmart iOS (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    integrations:
+      app_store_connect: Agrixmart        # <- the name you give your API key in Codemagic
+
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.agrixmart.agrixmartApp   # <- confirm with the command in the guide
+
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+
+      - name: Install CocoaPods
+        script: |
+          cd ios
+          pod install
+
+      - name: Apply the signing files to the Xcode project
+        script: xcode-project use-profiles
+
+      - name: Build the IPA
+        script: |
+          flutter build ipa --release \
+            --build-name=1.0.0 \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true        # uploads to TestFlight so you can install it on your iPhone
