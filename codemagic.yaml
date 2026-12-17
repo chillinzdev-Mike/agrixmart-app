@@ -1,8 +1,9 @@
 # Codemagic builds for the Agrixmart iOS app.
 # Keep this file in the ROOT of the Flutter project (next to pubspec.yaml) and push it to GitHub.
 #
-# Two workflows:
+# Workflows:
 #   ios-test-build : NO Apple account needed. Just proves the code compiles for iOS.
+#   ios-simulator-build : NO Apple account needed. Makes Runner.zip to preview the app in the browser on Appetize.
 #   ios-release    : builds a signed IPA and sends it to TestFlight (needs the Apple setup).
 
 workflows:
@@ -25,6 +26,30 @@ workflows:
         script: flutter build ios --release --no-codesign
     artifacts:
       - build/ios/iphoneos/Runner.app
+
+  ios-simulator-build:
+    name: iOS simulator build (for Appetize)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Install CocoaPods
+        script: |
+          cd ios
+          pod install
+      - name: Build for the iOS simulator
+        script: flutter build ios --simulator --debug
+      - name: Zip the app for Appetize
+        script: |
+          cd build/ios/iphonesimulator
+          zip -r Runner.zip Runner.app
+    artifacts:
+      - build/ios/iphonesimulator/Runner.zip
 
   ios-release:
     name: Agrixmart iOS (TestFlight)
